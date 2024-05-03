@@ -86,7 +86,7 @@ const usePage$ = $(() => {
 })
 ```
 
-## Terminology
+**Terminology**
 
 **Recon Reference** - `$greeting` - A signal-like way of representing a virtual value.
 
@@ -96,7 +96,7 @@ const usePage$ = $(() => {
 
 **Resolution Layer** - inside resolver - the dynamic, unrestricted portion of the Recon Component.
 
-***
+### Concepts
 
 **Recon Resolver**
 
@@ -143,3 +143,103 @@ Describes how this component actually functions
 - Restrictions and behavior are dependent on the Recon Resolver.
 - Invoked lazily.
 - Uses local variables from the Composition Layer.
+
+## Types
+
+Recon has a runtime type system which we'll use for language.
+
+```jsx
+import { Model$ } from "@reconjs/core"
+// ...
+
+const LANG$ = $(class Language extends String {})
+
+const getEnglish$ = $(() => {
+  return Model$ (LANG$, () => "en")
+})
+```
+
+**Recon Models** are a subset of Recon References that are strongly typed. 
+
+These represent IDs and are the way we pass parameters to Recon Components.
+
+## Parameters
+
+Recon Components only accept parameters that they've explicitly opted-in to (using Recon Types)
+
+```jsx
+// ...
+
+const useGreeting$ = $(LANG$) (($lang) => {
+  return View$ (({ children, lang }) => {
+    const lang = $lang()
+
+    if (lang === "en") return <p>Hello Recon</p>
+    if (lang === "es") return <p>Hola Recon</p>
+  
+    throw new Error ("...")
+  })
+})
+
+const usePage$ = $(() => {
+  const $lang = $english()
+  const Greeting = useGreeting$ ($lang)
+  return () => <Greeting />
+})
+```
+
+## Scopes
+
+We don't need to use parameters to pass values.
+
+NOTE: We're going to break this up in to 3 parts and show every line for this example.
+
+```jsx
+import recon, { get$, provide$, Model$, Scope$ } from "@reconjs/core"
+import { View$ } from "@reconjs
+
+const $ = recon ("@/lib/greeting")
+
+const LANG$ = $(class Language extends String {})
+
+const viaLanguage$ = $(() => {
+  return Scope$ (LANG$, () => {
+    throw new Error ("No language provided.")
+  })
+})
+```
+
+### Consumer
+
+```jsx
+const useGreeting$ = $(() => {
+  const $Lang = viaLanguage$()
+  const $lang = get$ ($Lang)
+
+  return View$ (({ children, lang }) => {
+    const lang = $lang()
+
+    if (lang === "en") return <p>Hello Recon</p>
+    if (lang === "es") return <p>Hola Recon</p>
+  
+    throw new Error ("...")
+  })
+})
+```
+
+### Provider
+```jsx
+const getEnglish$ = $(() => {
+  return Model$ (LANG$, () => "en")
+})
+
+const usePage$ = $(() => {
+  const $lang = getEnglish$()
+
+  const $Lang = viaLanguage$()
+  provide$ ($Lang, $lang)
+
+  const Greeting = useGreeting$()
+  return View$ (() => <Greeting />)
+})
+```

@@ -42,10 +42,17 @@ function Page () {
 }
 ```
 
-As you can see, Recon Components are similar to React Hooks. In the case of `useGreeting$` it's both:
-- By convention, React Hooks must start with `use`.
-- By convention, Recon Components are named with the pattern `fooBar$` where `foo` is a verb.
-- Recon Components are created by `$(() => ...)`
+### `$` is the Recon Constructor, used to create Recon Components.
+
+To declare Recon Components, you need `const $ = recon ("...")` with a unique module name.
+
+> **Reed**: I know this is an unorthodox pattern but it's better than the alternative, bundler magic.
+
+### Recon Components are similar to React Hooks.
+
+For the most part, hooks were just an inspiration but in the case of `useGreeting$` it's both:
+- [x] By convention, React Hooks must start with `use`.
+- [x] By convention, Recon Components must end with `$`.
 
 NOTE: I know `$` is a bit of a "magical" API but it's better than the alternative: bundler magic!
 
@@ -63,24 +70,27 @@ const usePage$ = $(() => {
 })
 ```
 
+### Recon Components are defined in three sequential parts:
 
-
-Recon Components are defined in three sequential parts:
-1. Composition Layer (before return) 
+Composition Layer (before return)
   - Describes how this component uses other components.
   - Example: `Foo = useFoo$()`
   - Invoked eagerly, heavy restrictions.
-2. Recon Resolver (return wrapper) 
+
+Recon Resolver (return wrapper) 
   - Describes how this component can be used by others.
   - Only used with return.
   - Example: `View$` is a Recon Resolver.
-3. Resolution Layer (return body)
+
+Resolution Layer (return body)
   - Describes how this component functions
   - Example: `(props) => <div />`
   - Invoked lazily, depends on the Recon Resolver.
   - Uses local variables from the Composition Layer.
 
-You (the developer) are expected to follow certain rules in the Composition Layer:
+### Rules of ~~Hooks~~ Recon
+
+You (the developer) are expected to write code in a restricted way in the Composition Layer:
 - [x] Only invokes Recon Components or library APIs (name ends in `$` by convention)
 - [x] No conditional statements or loops.
 - [x] Executable in a server environment.
@@ -90,7 +100,7 @@ You (the developer) are expected to follow certain rules in the Composition Laye
 
 ## Converting `"en"` to ReconJS.
 
-We might be going a little overboard...
+*Are we going overboard?*
 
 ```jsx
 import { Value$ } from "@reconjs/core"
@@ -121,37 +131,8 @@ Virtual values. Conceptually similar to Signals and Jotai atoms.
 - They can only be invoked in the Resolution Layer.
   - Example: `const foo = $foo()`
 
-### The Recon Resolver effects return type of the Recon Component.
+### The return type is determined by the Recon Resolver.
 Subsequently, the return type dictates the naming convention:
 - Example #1: `View$` -> `useFoobar$` -> React Component
 - Example #2: `Value$` -> `getFoobar$` -> Recon Reference
 - Example #3: `Model$` -> `getFoobar$` -> Recon Reference
-
-# Passing Arguments
-
-```jsx
-const LANG$ =
-```
-
-Now we're going to change `usePage$` to show both the Spanish and English greetings!
-
-```jsx
-import recon from "@reconjs/core"
-import { View$ } from "@reconjs/react"
-
-const $ = recon ("@/lib/greeting")
-
-const useGreeting$ = $(() => {
-  return View$ (({ children, lang }) => {
-    if (lang === "en") return <p>Hello World</p>
-    if (lang === "es") return <p>Hola Mundo</p>
-  
-    throw new Error ("...")
-  })
-})
-
-const usePage$ = $(() => {
-  const Greeting = useGreeting$()
-  return View$
-})
-```

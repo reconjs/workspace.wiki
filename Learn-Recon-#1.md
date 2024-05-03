@@ -42,17 +42,22 @@ function Page () {
 }
 ```
 
-### `$` is the Recon Constructor, used to create Recon Components.
+### Recon Components are like a hybrid of React Hooks and React Components.
+
+For the most part, hooks were just an inspiration but Views (like `useGreeting$`) is literally:
+- [x] A Recon Component
+  - [x] By convention, Recon Components must end with `$`.
+- [x] A React Hook
+  - [x] By convention, React Hooks must start with `use`.
+- [x] A function that returns a React Component.
+
+### `$` is the Recon Constructor
 
 To declare Recon Components, you need `const $ = recon ("...")` with a unique module name.
 
 > **Reed**: I know this is an unorthodox pattern but it's better than the alternative, bundler magic.
 
-### Recon Components are similar to React Hooks.
 
-For the most part, hooks were just an inspiration but in the case of `useGreeting$` it's both:
-- [x] By convention, React Hooks must start with `use`.
-- [x] By convention, Recon Components must end with `$`.
 
 NOTE: I know `$` is a bit of a "magical" API but it's better than the alternative: bundler magic!
 

@@ -1,1 +1,1 @@
-Welcome to the ReconJS wiki!
+Welcome to the Table of Contents!

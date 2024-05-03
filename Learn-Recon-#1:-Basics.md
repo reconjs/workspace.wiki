@@ -44,7 +44,7 @@ function Page () {
 }
 ```
 
-### What is a Recon Component?
+**What is a Recon Component?**
 
 Recon Components are like a hybrid of React Hooks and React Components.
 
@@ -55,14 +55,12 @@ For the most part, hooks were just an inspiration but Views (like `useGreeting$`
   - [x] By convention, React Hooks must start with `use`.
 - [x] A function that returns a React Component.
 
-### What is `$`?
-
-`$` is the Recon Constructor 
+**`$` is the Recon Constructor**
 - The primary purpose is to create Recon Components.
 - Typically, the constructor is initialized by `const $ = recon ("...")`
 - It's weird but the alternative was bundler magic so 🤷 
 
-## Composing Recon Components
+## Composition
 
 Now we can convert `Page` to ReconJS and extract `en` to it's own component.
 
@@ -88,7 +86,7 @@ const usePage$ = $(() => {
 })
 ```
 
-### Terminology
+## Terminology
 
 **Recon Reference** - `$greeting` - A signal-like way of representing a virtual value.
 
@@ -98,7 +96,9 @@ const usePage$ = $(() => {
 
 **Resolution Layer** - inside resolver - the dynamic, unrestricted portion of the Recon Component.
 
-### Recon Resolver
+***
+
+**Recon Resolver**
 
 The resolver is the most important part of the component.
 1. It determines what the Recon Component will return when invoked
@@ -110,7 +110,7 @@ The return type also dictates the naming convention:
 - Example #1: `View$` -> `useFoobar$` -> React Component
 - Example #2: `Value$` -> `getFoobar$` -> Recon Reference
 
-### Recon References
+**Recon References**
 
 `$english` is a Recon Reference.
 - Conceptually similar to Signals and Jotai atoms.
@@ -119,7 +119,7 @@ The return type also dictates the naming convention:
 - They can only be invoked in the Resolution Layer.
   - Example: `const foo = $foo()`
 
-### Composition Layer
+**Composition Layer**
 
 *Example*: `Foo = useFoo$()`.
 
@@ -134,7 +134,7 @@ You (the developer) are expected to write code in a restricted way in the Compos
 - [x] Executable on demand with consistency.
 - [x] Returns a Recon Resolver.
 
-### Resolution Layer
+**Resolution Layer**
 
 Example: `View$((props) => <div />)`, inside of `View$`
 

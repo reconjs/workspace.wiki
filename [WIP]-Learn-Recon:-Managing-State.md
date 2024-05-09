@@ -25,63 +25,120 @@ export function provideTodo$ ($todo) {
 }
 ```
 
-***
+This is how we render it:
 
 ```jsx
 import recon, { get$ } from "@reconjs/core"
-import { Store$, importHooks } from "@reconjs/react"
+import { ReactStore$, importHooks } from "@reconjs/react"
 
 import { getTodo$ } from "@/todo/type"
+import { getText$, forChildTodos$ } from "@/todo/server"
+import { useCheckedState } from "@/todo/checked"
 
-const { useState } = importHooks (() => import ("react"))
+const { useEffect, useState } = importHooks (() => import ("react"))
 
-const $ = recon ("@/todo/checked")
+const $ = recon ("@/todo/view")
 
-const viaCheckedStore$ = $(() => {
-  const $todo = getTodo$()
+export const useTodo$ = $(() => {
+  const $Todos = forChildTodos$()
 
-  return Store$ (() => {
-    const [ checked, setChecked ] = useState (false)
-    return { checked, setChecked }
+  const List = useList$ ($Todos, ($todo) => {
+    provideTodo$ ($todo)
+    return useTodo$()
   })
+
+  const $text = getTodoText$()
+
+  return View$ ((props) => {
+    const Container = props.as ?? "div"
+
+    const text = $text()
+    const { checked, setChecked } = useCheckedState()
+
+    return (
+      <Container>
+        <div>{text}<div>
+        <ul>
+          <List as="li" />
+        </ul>
+      </Container>
+    )
+  }
 })
-
-export function getTodoIsChecked$ () {
-  const $CheckedStore = viaCheckedStore$ ()
-  return get$ ($CheckedStore, "checked")
-}
-
-export function onTodoChecked$ () {
-  const $CheckedStore = viaCheckedStore$ ()
-  return on$ ($CheckedStore, "setChecked")
-}
 ```
 
 ***
 
 ```jsx
+import recon, { get$ } from "@reconjs/core"
+import { ReactStore$, importHooks } from "@reconjs/react"
+
+import { getTodo$ } from "@/todo/type"
+
+const { useEffect, useState } = importHooks (() => import ("react"))
+
+const $ = recon ("@/todo/checked")
+
+export const useCheckedState$ = $(() => {
+  const $todo = getTodo$()
+
+  return ReactStore$ (() => {
+    const todo = $todo()
+
+    const key = `checked?todo=${todo}`
+    const getStorage = () => localStorage.getItem (key) ?? false
+
+    const [ checked, setChecked ] = useState (false)
+
+    useEffect (() => {
+      setChecked (getStorage())
+    }, [ todo ])
+
+    useEffect (() => {
+      if (checked !== getStorage()) {
+        localStorage.setItem (key, val)
+      }
+    }, [ checked ])
+
+    return { checked, setChecked }
+  })
+})
+```
+
+Now we add the Checkbox
+
+```jsx
+import recon, { get$ } from "@reconjs/core"
+import { ReactStore$, importHooks } from "@reconjs/react"
+
+import { getTodo$ } from "@/todo/type"
+
+const { useEffect, useState } = importHooks (() => import ("react"))
+
+const $ = recon ("@/todo/view")
+
 export const useTodo$ = $(() => {
   const $Todos = forChildTodos$ ()
+
+  const useCheckedState = useCheckedState$()
 
   const List = useList$ ($Todos, ($todo) => {
     provideTodo$ ($todo)
     return useTodo$ ()
   })
 
-  const $isChecked = getTodoIsChecked$()
-  const onChecked = onTodoChecked$()
-
   const $text = getTodoText$()
 
   return View$ ((props) => {
-    const text = $text()
-    const isChecked = $isChecked()
-
     const Container = props.as ?? "div"
+
+    const text = $text()
+    const { checked, setChecked } = useCheckedState()
+
     return (
       <Container>
         <div>
-          <Checkbox value={isChecked} onChecked={onChecked} />
+          <Checkbox value={checked} onChange={setChecked} />
           <span>{text}<span>
         <div>
         <ul>

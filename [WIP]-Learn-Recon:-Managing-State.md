@@ -1,69 +1,122 @@
+# The User Cookie
+
 ```jsx
-import recon, { get$, provide$, Model$, Scope$ } from "@reconjs/core"
+import recon from "@reconjs/core"
+import { ReactValue$ } from "@reconjs/react"
+import { useCookieState } from "..."
+```
 
-const $ = recon ("@/todo/type")
+# Scopes Defaults
 
-const TODO$ = $(class Todo extends String {})
+```jsx
+import recon, { get$, provide$, Model$, Scope$, Cookie$ } from "@reconjs/core"
+import { ReactModel$ } from "@reconjs/react"
+import { useCookieState } from "..."
 
-const getRootTodo$ = $(() => {
-  return Model$ (TODO$, () => "")
+const $ = recon ("@/lib/person")
+
+const PERSON$ = $(class Person extends String {})
+
+export const getUser$ = $(() => {
+  return ReactModel$ (PERSON$, () => {
+    const [ user ] = useCookieState ("user")
+    if (!user) throw new Error ("No user!")
+    return user.id
+  })
 })
 
-const viaTodo$ = $(() => {
-  const $todo = getRootTodo$()
-  return Scope$ (TODO$, $todo)
+const viaPerson$ = $(() => {
+  const $person = getUser$()
+  return Scope$ ($person)
 })
 
-export function getTodo$() {
-  const $Todo = viaTodo$()
-  return get$ ($Todo)
+// just for convenience:
+
+export function getPerson$() {
+  const $Person = getPerson$()
+  return get$ ($Person)
 }
 
-export function provideTodo$ ($todo) {
-  const $Todo = viaTodo$()
-  provide$ ($Todo, $todo)
+export function providePerson$ ($person) {
+  const $Person = viaPerson$()
+  provide$ ($Person, $person)
 }
 ```
 
-This is how we render it:
+Here we make some manual API calls:
 
 ```jsx
-import recon, { get$ } from "@reconjs/core"
-import { ReactStore$, importHooks } from "@reconjs/react"
+import recon from "@reconjs/core"
+import { cache, use } from "react"
+import { ReactValue$ } from "@reconjs/react"
+
+const $ = recon ("@/todo/data")
+
+const fetchTodos = cache (async () => {
+  // ...
+})
+
+const getTodoText$ = $(() => {
+  const $todo = useTodo$()
+
+  return ReactValue$ (() => {
+    const id = $todo ()
+    const todos = use (fetchTodos())
+    const { text } = todos.find (t => t.id === id)
+    return text
+  })
+})
+
+const forTodos$ = $(() => {
+  const $todo = useTodo$()
+  const $todo = useTodo$()
+})
+```
+
+## Recursion
+
+```jsx
+import recon from "@reconjs/core"
 
 import { getTodo$ } from "@/todo/type"
 import { getText$, forChildTodos$ } from "@/todo/server"
-import { useCheckedState } from "@/todo/checked"
-
-const { useEffect, useState } = importHooks (() => import ("react"))
 
 const $ = recon ("@/todo/view")
 
-export const useTodo$ = $(() => {
+const useTodo$ = $(() => {
+  const $text = getTodoText$()
   const $Todos = forChildTodos$()
+
+  const TodoCheckbox = useTodoCheckbox$()
 
   const List = useList$ ($Todos, ($todo) => {
     provideTodo$ ($todo)
     return useTodo$()
   })
 
-  const $text = getTodoText$()
-
   return View$ ((props) => {
-    const Container = props.as ?? "div"
-
     const text = $text()
-    const { checked, setChecked } = useCheckedState()
 
     return (
-      <Container>
-        <div>{text}<div>
+      <li>
+        <div>
+          <TodoCheckbox />
+          {text}
+        <div>
         <ul>
-          <List as="li" />
+          <List />
         </ul>
-      </Container>
+      </li>
     )
   }
+})
+
+export const useTodoList$ = $(() => {
+  const $Todos = forChildTodos$()
+
+  const List = useList$ ($Todos, ($todo) => {
+    return 
+  })
 })
 ```
 
@@ -74,12 +127,14 @@ import recon, { get$ } from "@reconjs/core"
 import { ReactStore$, importHooks } from "@reconjs/react"
 
 import { getTodo$ } from "@/todo/type"
+import { Checkbox } from "..."
 
 const { useEffect, useState } = importHooks (() => import ("react"))
+const { useStruct } = importHooks (() => import ("...")
 
 const $ = recon ("@/todo/checked")
 
-export const useCheckedState$ = $(() => {
+const useCheckedState$ = $(() => {
   const $todo = getTodo$()
 
   return ReactStore$ (() => {
@@ -100,52 +155,31 @@ export const useCheckedState$ = $(() => {
       }
     }, [ checked ])
 
-    return { checked, setChecked }
+    return useStruct ({
+      checked, 
+      setChecked,
+    })
+  })
+})
+
+export const useTodoCheckbox$ = $(() => {
+  const useCheckedState = useCheckedState$()
+
+  return View$ (() => {
+    const { checked, setChecked } = useCheckedState()
+
+    const onChange = useCallback (() => {})
+
+    return <Checkbox value={checked} onChange={setChecked} />
   })
 })
 ```
 
-Now we add the Checkbox
+***
 
 ```jsx
-import recon, { get$ } from "@reconjs/core"
-import { ReactStore$, importHooks } from "@reconjs/react"
+import $ from "recon"
 
-import { getTodo$ } from "@/todo/type"
+import {} from "@/todo/checked"
 
-const { useEffect, useState } = importHooks (() => import ("react"))
-
-const $ = recon ("@/todo/view")
-
-export const useTodo$ = $(() => {
-  const $Todos = forChildTodos$ ()
-
-  const useCheckedState = useCheckedState$()
-
-  const List = useList$ ($Todos, ($todo) => {
-    provideTodo$ ($todo)
-    return useTodo$ ()
-  })
-
-  const $text = getTodoText$()
-
-  return View$ ((props) => {
-    const Container = props.as ?? "div"
-
-    const text = $text()
-    const { checked, setChecked } = useCheckedState()
-
-    return (
-      <Container>
-        <div>
-          <Checkbox value={checked} onChange={setChecked} />
-          <span>{text}<span>
-        <div>
-        <ul>
-          <List as="li" />
-        </ul>
-      </Container>
-    )
-  }
-})
 ```

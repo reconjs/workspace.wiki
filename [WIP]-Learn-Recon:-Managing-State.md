@@ -28,48 +28,6 @@ export function provideTodo$ ($todo) {
 ***
 
 ```jsx
-"use server"
-
-import $, { exportServer, Data$, Stream$ } from "@reconjs/server"
-
-import { Todo$, getTodo$ } from "@/todo/type"
-
-const getTodoText$ = $(() => {
-  const $todo = getTodo$()
-
-  return Data$ (Todo$, async () => {
-    const id = $todo()
-    return fetchChildTodos (id)
-  })
-})
-
-const forChildTodos$ = $(() => {
-  const $todo = getTodo$()
-
-  return Stream$ (Todo$, async () => {
-    const id = $todo()
-    return fetchChildTodos (id)
-  })
-})
-
-export default exportServer ({
-  getTodoText$,
-  forChildTodos$,
-})
-```
-
-```jsx
-const recon from "@reconjs/core"
-
-export const {
-  getTodoText$,
-  forChildTodo$,
-} = recon ("@/todo/server", () => import ("@/todo/server"))
-```
-
-***
-
-```jsx
 import recon, { get$ } from "@reconjs/core"
 import { Store$, importHooks } from "@reconjs/react"
 
@@ -93,9 +51,9 @@ export function getTodoIsChecked$ () {
   return get$ ($CheckedStore, "checked")
 }
 
-export function actTodoIsChecked$ () {
+export function onTodoChecked$ () {
   const $CheckedStore = viaCheckedStore$ ()
-  return act$ ($CheckedStore, "setChecked")
+  return on$ ($CheckedStore, "setChecked")
 }
 ```
 
@@ -110,15 +68,27 @@ export const useTodo$ = $(() => {
     return useTodo$ ()
   })
 
+  const $isChecked = getTodoIsChecked$()
+  const onChecked = onTodoChecked$()
+
   const $text = getTodoText$()
 
-  return View$ (() => (
-    <div>
-      {$text()}
-      <ul>
-        <List />
-      </ul>
-    </div>
-  ))
+  return View$ ((props) => {
+    const text = $text()
+    const isChecked = $isChecked()
+
+    const Container = props.as ?? "div"
+    return (
+      <Container>
+        <div>
+          <Checkbox value={isChecked} onChecked={onChecked} />
+          <span>{text}<span>
+        <div>
+        <ul>
+          <List as="li" />
+        </ul>
+      </Container>
+    )
+  }
 })
 ```

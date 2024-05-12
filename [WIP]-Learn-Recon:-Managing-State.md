@@ -1,12 +1,273 @@
-# The User Cookie
+# `react$` Hooks in Recon
+
+```jsx
+import recon, { Model$ } from "@reconjs/core"
+import { createContext } from "react"
+
+const $ = recon ("@/lib/user")
+
+const USER$ = $(class User extends String {})
+
+const AuthContext = createContext (null)
+
+function AuthProvider ({ children }) {
+  const [ user, setUser ] = useState (null)
+
+  function onLogout () {
+    return setUser (null)
+  }
+
+  function onLogin (newUser) {
+    if (user) throw new Error ("Already logged in")
+    if (!newUser) throw new Error ("User ID required")
+    setUser (newUser)
+  }
+
+  return (
+    <AuthContext value={{ user, logout, login }}>
+      {children}
+    </AuthContext>
+  )
+}
+
+const getUser$ = $(() => {
+  const $user = react$ (() => {
+    const auth = use (AuthContext)
+    return auth.user
+  })
+
+  return Model$ (USER$, () => {
+    return $user()
+  })
+})
+```
+
+# Storing State
+
+```jsx
+import recon, { Model$ } from "@reconjs/core"
+import { Context$, hooks } from "@reconjs/react"
+import { useState } from "react"
+
+// workaround for React's "use client" checks
+const { useState } = hooks (import ("react"))
+
+const $ = recon ("@/lib/user")
+
+const USER$ = $(class User extends String {})
+
+const useAuthContext$ = $(() => {
+  return Context$ (() => {
+    const [ user, setUser ] = useState (null)
+
+    function logout() {
+      return setUser (null)
+    }
+
+    function login (newUser) {
+      if (user) throw new Error ("Already logged in")
+      if (!newUser) throw new Error ("User ID required")
+      setUser (newUser)
+    }
+
+    return { user, logout, login }
+  })
+})
+
+const getUser$ = $(() => {
+  const AuthContext = useAuthContext$()
+
+  const $user = react$ (() => {
+    const auth = use (AuthContext)
+    return auth.user
+  })
+
+  return Model$ (USER$, () => {
+    return $user()
+  })
+})
+```
+
+# Events
+
+```jsx
+const onLogin$ = $(() => {
+  const AuthContext = useAuthContext$()
+
+  const onLogin = react$ (() => {
+    const auth = use (AuthContext)
+    return auth.onLogin
+  })
+
+  return Event$ ((newUser) => {
+    onLogin (newUser)
+  })
+})
+
+const useLogoutButton$ = $(() => {
+  const onLogout = onLogout$()
+
+  return View$ (() => {
+    <Button onClick={onLogout}></Button>
+  })
+})
+```
+
+--- DEPRECATED BELOW ---
+
+**Hoisting State**
+
+Let's say we are building a Menu in our Navbar that is hidden by default.
+
+Here is the React version:
+
+```jsx
+const MenuContext = createContext (null)
+
+function MenuProvider ({ children }) {
+  const [ showing, setShowing ] = useState (false)
+
+  return (
+    <MenuContext value={{ showing, setShowing }}>
+      {children}
+    </MenuContext>
+  )
+}
+
+function MenuDrawer () {
+  const { showing, setShowing } = use (MenuContext)
+
+  if (!showing) return null
+
+  return (
+    <Drawer onClose={() => setShowing (false)}>
+      ...
+    </Drawer>
+  )
+}
+
+function AppLayout ({ children }) {
+  const { showing, setShowing } = use (MenuContext)
+  
+  return (
+    <Veil active={showing}>
+      <header>
+        <MenuIcon onClick={() => setShowing (true)}>
+        ...
+      </header>
+      {children}
+    </Veil>
+  )
+}
+
+function App () {
+  return (
+    <MenuProvider>
+      <MenuDrawer />
+      <AppLayout>
+        ...
+      </AppLayout>
+    </MenuProvider>
+  )
+}
+```
+
+**`react$` Hooks in Recon**
 
 ```jsx
 import recon from "@reconjs/core"
-import { ReactValue$ } from "@reconjs/react"
-import { useCookieState } from "..."
+import { react$, use$ } from "@reconjs/react"
+import { createContext, use } from "react"
+
+// ...
+
+const getMenuShowing$ = $(() => {
+  const getShowing = react$ (() => {
+    const { showing } = use (MenuContext)
+    return showing
+  })
+
+  return Value$ (() => {
+    return getShowing()
+  })
+})
+
+const onMenuClose$ = $(() => {
+  const setShowing = react$ (() => {
+    const { setShowing } = use (MenuContext)
+    return setShowing
+  })
+
+  return Event$ (() => {
+    const showing = $showing()
+    setShowing (showing)
+  })
+})
 ```
 
-# Scopes Defaults
+**ReconRoot**
+
+```jsx
+// ...
+function App () {
+  return (
+    <MenuProvider>
+      <ReconRoot>
+        <MenuDrawer />
+        <AppLayout>
+          ...
+        </AppLayout>
+      </ReconRoot>
+    </MenuProvider>
+  )
+}
+```
+
+**Shared Stores**
+
+What if we wanted to `useState` instead?
+
+```jsx
+
+import { use$ } from "@reconjs/react"
+
+const { useState } = importHooks (() => import ("@/lib/menu"))
+
+const useMenuContext$ = $(() => {
+  return use$ (() => {
+    const [ showing, setShowing ] = useState (false)
+    return { showing, setShowing }
+  })
+})
+
+const getMenuShowing$ = $(() => {
+  const MenuContext = useMenuContext$()
+
+  const getShowing = react$ (() => {
+    const { showing } = use (MenuContext)
+    return showing
+  })
+
+  return Value$ (() => {
+    return getShowing()
+  })
+})
+
+const onMenuChange$ = $(() => {
+  const MenuContext = useMenuContext$()
+
+  const setShowing = react$ (() => {
+    const { setShowing } = use (MenuContext)
+    return setShowing
+  })
+
+  return Event$ ((nextShowing: boolean) => {
+    setShowing (nextShowing)
+  })
+})
+```
+
+**Scopes Defaults**
 
 ```jsx
 import recon, { get$, provide$, Model$, Scope$, Cookie$ } from "@reconjs/core"
@@ -73,7 +334,7 @@ const forTodos$ = $(() => {
 })
 ```
 
-## Recursion
+**Recursion**
 
 ```jsx
 import recon from "@reconjs/core"

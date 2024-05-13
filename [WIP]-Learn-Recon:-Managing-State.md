@@ -1,3 +1,5 @@
+IDEA #1: `Context$` based approach
+
 # `react$` Hooks in Recon
 
 ```jsx
@@ -109,6 +111,53 @@ const useLogoutButton$ = $(() => {
 
   return View$ (() => {
     <Button onClick={onLogout}></Button>
+  })
+})
+```
+
+--- IDEA #2: DO WE NEED EVENTS? ---
+
+```jsx
+const viaAuth$ = $(() => {
+  return Store$ (() => {
+    const [ user, setUser ] = useState (null)
+
+    function logout() {
+      return setUser (null)
+    }
+
+    function login (newUser) {
+      if (user) throw new Error ("Already logged in")
+      if (!newUser) throw new Error ("User ID required")
+      setUser (newUser)
+    }
+
+    return { user, logout, login }
+  })
+})
+
+const getUser$ = $(() => {
+  const $Auth = viaAuth$()
+  const $auth = get$ ($Auth)
+
+  return Model$ (USER$, () => {
+    const { user } = $auth()
+    return $user()
+  })
+})
+
+const useLogoutButton$ = $(() => {
+  const $Auth = viaAuth$()
+  const useAuthStore = use$ ($AuthStore)
+
+  return View$ (() => {
+    const { onLogout } = useAuthStore()
+
+    return (
+      <Button onClick={onLogout}>
+        Log Out
+      </Button>
+    )
   })
 })
 ```

@@ -1,6 +1,55 @@
-IDEA #1: `Context$` based approach
+How do we manage state? With `Hook$` of course!
 
-# `react$` Hooks in Recon
+This automatically creates and hoists a component up the React tree to manage the state.
+
+```jsx
+const viaAuth$ = $(() => {
+  return Hook$ (() => {
+    const [ user, setUser ] = useState (null)
+
+    function logout() {
+      return setUser (null)
+    }
+
+    function login (newUser) {
+      if (user) throw new Error ("Already logged in")
+      if (!newUser) throw new Error ("User ID required")
+      setUser (newUser)
+    }
+
+    return { user, logout, login }
+  })
+})
+
+const getUser$ = $(() => {
+  const $Auth = viaAuth$()
+  const $auth = get$ ($Auth)
+
+  return Model$ (USER$, () => {
+    const { user } = $auth()
+    return $user()
+  })
+})
+
+const useLogoutButton$ = $(() => {
+  const $Auth = viaAuth$()
+  const useAuthStore = use$ ($AuthStore)
+
+  return View$ (() => {
+    const { onLogout } = useAuthStore()
+
+    return (
+      <Button onClick={onLogout}>
+        Log Out
+      </Button>
+    )
+  })
+})
+```
+
+IDEA #2: `Context$` based approach
+
+**`react$` Hooks in Recon**
 
 ```jsx
 import recon, { Model$ } from "@reconjs/core"
@@ -44,7 +93,7 @@ const getUser$ = $(() => {
 })
 ```
 
-# Storing State
+**Storing State**
 
 ```jsx
 import recon, { Model$ } from "@reconjs/core"
@@ -90,7 +139,7 @@ const getUser$ = $(() => {
 })
 ```
 
-# Events
+**Events**
 
 ```jsx
 const onLogin$ = $(() => {
@@ -111,53 +160,6 @@ const useLogoutButton$ = $(() => {
 
   return View$ (() => {
     <Button onClick={onLogout}></Button>
-  })
-})
-```
-
---- IDEA #2: DO WE NEED EVENTS? ---
-
-```jsx
-const viaAuth$ = $(() => {
-  return Hook$ (() => {
-    const [ user, setUser ] = useState (null)
-
-    function logout() {
-      return setUser (null)
-    }
-
-    function login (newUser) {
-      if (user) throw new Error ("Already logged in")
-      if (!newUser) throw new Error ("User ID required")
-      setUser (newUser)
-    }
-
-    return { user, logout, login }
-  })
-})
-
-const getUser$ = $(() => {
-  const $Auth = viaAuth$()
-  const $auth = get$ ($Auth)
-
-  return Model$ (USER$, () => {
-    const { user } = $auth()
-    return $user()
-  })
-})
-
-const useLogoutButton$ = $(() => {
-  const $Auth = viaAuth$()
-  const useAuthStore = use$ ($AuthStore)
-
-  return View$ (() => {
-    const { onLogout } = useAuthStore()
-
-    return (
-      <Button onClick={onLogout}>
-        Log Out
-      </Button>
-    )
   })
 })
 ```

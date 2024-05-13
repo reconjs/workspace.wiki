@@ -119,7 +119,7 @@ const useLogoutButton$ = $(() => {
 
 ```jsx
 const viaAuth$ = $(() => {
-  return Store$ (() => {
+  return Hook$ (() => {
     const [ user, setUser ] = useState (null)
 
     function logout() {

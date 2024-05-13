@@ -1,3 +1,13 @@
+ReconJS doesn't manage your state, it just distributes it.
+
+`Hook$` allows us to define a "Recon Hook"
+- Recon Hooks are wrappers around React Hooks.
+- Recon manages the React Component itself, hoisting it for sharing/dedupe purposes.
+
+`use$ (hook)` creates a React Hook that calls the Recon Hook.
+`get$ (hook)` allows us to read the Recon Hook as if it were a Recon Ref.
+- NOTE: All functions are replaced with dummy functions.
+
 How do we manage state? With `Hook$` of course!
 
 This automatically creates and hoists a component up the React tree to manage the state.
